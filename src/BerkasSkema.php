@@ -45,8 +45,15 @@ final class BerkasSkema implements SkemaModul
 
     public function tabel(KonteksSkema $k): array
     {
+        // Struktur ditulis gaya MySQL (juga untuk PostgreSQL, lalu diterjemahkan) atau SQLite.
+        return array_map($k->tabelSql(...), $this->tabelDasar($k));
+    }
+
+    /** @return array<string, string> */
+    private function tabelDasar(KonteksSkema $k): array
+    {
         $t     = new NamaTabel($k->awalan);
-        $mysql = $k->platform === KonteksSkema::MYSQL;
+        $mysql = $k->platform !== KonteksSkema::SQLITE;
         $id    = $mysql ? 'BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
         $ref   = $mysql ? 'BIGINT UNSIGNED' : 'INTEGER';
         $besar = $mysql ? 'BIGINT UNSIGNED' : 'INTEGER';
