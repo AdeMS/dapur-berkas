@@ -23,7 +23,7 @@
         "ext-fileinfo": "*",
         "composer-runtime-api": "^2.0",
         "adems/dapur-asset": "^1.0",
-        "adems/dapur-database": "^1.0",
+        "adems/dapur-database": "^1.1",
         "adems/dapur-user": "^2.7",
         "laminas/laminas-db": "^2.22",
         "laminas/laminas-diactoros": "^3.0",
