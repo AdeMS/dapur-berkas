@@ -84,6 +84,14 @@ final class PemeriksaanBerkasTest extends TestCase
             self::assertStringNotContainsString('catatan.txt', $uraian, 'nama berkas tidak ditampilkan');
         }
 
+        // Lokasi yang bisa ditulis semua akun di server.
+        chmod($this->b->folder . '/foto', 0777);
+        self::assertSame(
+            [Hasil::PERINGATAN, 'chgrp uji foto && chmod 2770 foto'],
+            $this->periksa($kelola, time())['Folder lokasi foto bisa ditulis semua akun di server (izin 777); berkas di sana bisa diubah atau dihapus di luar website.'],
+        );
+        chmod($this->b->folder . '/foto', 02770);
+
         // 33 hari kemudian: lewat 30 hari + tenggang 2 hari.
         $hasil = $this->periksa($kelola, time() + 33 * 86400);
         self::assertSame([Hasil::PERINGATAN, 'php vendor/bin/dapur-berkas bersihkan --website=contoh.test'], $hasil['1 berkas di tempat sampah sudah lewat 30 hari tetapi belum dihapus.']);
