@@ -150,8 +150,9 @@ Dengan [adems/dapur-database](https://github.com/AdeMS/dapur-database) 1.3 dan D
 `php dapur periksa` ikut memeriksa Berkas:
 
 - folder Berkas Saya (`data/berkas/`) bisa ditulis web server, atau bisa dibuat saat dibutuhkan;
-- setiap lokasi alias (`'berkas' => ['lokasi' => ...]`) ada dan bisa ditulis web server, dan pemiliknya terdaftar
-  sebagai akun (email pemilik tidak ditampilkan);
+- setiap lokasi alias (`'berkas' => ['lokasi' => ...]`) ada dan bisa ditulis web server, tidak bisa ditulis semua akun
+  di server (mis. izin 777; berkas di sana bisa diubah di luar website), dan pemiliknya terdaftar sebagai akun (email
+  pemilik tidak ditampilkan);
 - tidak ada berkas di tempat sampah yang tertinggal lebih dari 2 hari melewati batas umurnya (sampah dibersihkan
   sambil jalan; bila menumpuk, jalankan `vendor/bin/dapur-berkas bersihkan`);
 - ekstensi PHP gd (dengan WebP) dan intl ada.
