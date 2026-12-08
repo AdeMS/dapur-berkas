@@ -19,6 +19,22 @@
  * @var string $lokasiAktif
  * @var string $alamatDasar
  */
+// Jam mengikuti pilihan format jam akun (24/12) bila inti Dapur sudah punya tanggal()->jam() (2.14); waktu tetap
+// 'Y-m-d H:i[:s]' yang sudah dalam zona waktu tampilan. Teks lain ditulis apa adanya.
+$jamLokal = function (?string $w): string {
+    if ($w === null) {
+        return '';
+    }
+    try {
+        $t = $this->tanggal();
+        if (method_exists($t, 'jam') && preg_match('/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2})?)$/', $w, $m) === 1) {
+            return $m[1] . ' ' . $t->jam($m[2], true);
+        }
+    } catch (\Throwable) {
+    }
+
+    return $w;
+};
 $this->headTitle('Berkas');
 $dasar   = $this->alamatDasar;
 $alamat  = static fn (array $q): string => $dasar . (($q = array_filter($q, static fn ($v): bool => $v !== null && $v !== '')) === [] ? '' : '?' . http_build_query($q));
@@ -306,7 +322,7 @@ $buka = function (array $b): string {
 <?php endif ?>
                                     </td>
                                     <td class="text-end small text-nowrap d-none d-sm-table-cell"><?= $this->escapeHtml($b['ukuranTeks']) ?></td>
-                                    <td class="small text-nowrap d-none d-md-table-cell"><?= $this->escapeHtml($b['dibuangTeks'] ?? $b['diubahTeks']) ?></td>
+                                    <td class="small text-nowrap d-none d-md-table-cell"><?= $this->escapeHtml($jamLokal($b['dibuangTeks'] ?? $b['diubahTeks'])) ?></td>
                                     <td class="text-end"><?= $menu($b) ?></td>
                                 </tr>
 <?php endforeach ?>
