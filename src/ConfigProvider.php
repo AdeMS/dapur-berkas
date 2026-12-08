@@ -15,7 +15,7 @@ final class ConfigProvider
     public function __invoke(): array
     {
         return [
-            'dapur'        => ['skema' => [BerkasSkema::class]],
+            'dapur'        => ['skema' => [BerkasSkema::class], 'periksa' => [PemeriksaanBerkas::class]],
             'templates'    => ['paths' => ['berkas' => [dirname(__DIR__) . '/templates']]],
             'dependencies' => [
                 'factories' => array_fill_keys([
