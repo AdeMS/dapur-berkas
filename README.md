@@ -144,6 +144,22 @@ berkas (kelas `FotoBerkas`, layanan `AdeMS\Dapur\User\PenyimpanFoto`):
 Foto asli lengkap dengan EXIF-nya hanya terlihat oleh pemiliknya (seperti berkas lain). Orang lain hanya melihat
 avatar yang sudah dibuat ulang.
 
+## Pemeriksaan server
+
+Dengan [adems/dapur-database](https://github.com/AdeMS/dapur-database) 1.3 dan Dapur AdeMS 2.15, perintah
+`php dapur periksa` ikut memeriksa Berkas:
+
+- folder Berkas Saya (`data/berkas/`) bisa ditulis web server, atau bisa dibuat saat dibutuhkan;
+- setiap lokasi alias (`'berkas' => ['lokasi' => ...]`) ada dan bisa ditulis web server, dan pemiliknya terdaftar
+  sebagai akun (email pemilik tidak ditampilkan);
+- tidak ada berkas di tempat sampah yang tertinggal lebih dari 2 hari melewati batas umurnya (sampah dibersihkan
+  sambil jalan; bila menumpuk, jalankan `vendor/bin/dapur-berkas bersihkan`);
+- ekstensi PHP gd (dengan WebP) dan intl ada.
+
+## Memperbarui dari 1.3
+
+Tidak ada perubahan tabel. Butuh `adems/dapur-database` ^1.3 (`composer update "adems/*"`).
+
 ## Memperbarui dari 1.0
 
 Versi 1.1 butuh adems/dapur-user 2.7 dan [Dashboard Dapur AdeMS](https://github.com/AdeMS/dapur-dashboard) 2.10
