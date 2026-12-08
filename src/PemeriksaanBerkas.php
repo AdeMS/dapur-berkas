@@ -6,6 +6,7 @@ namespace AdeMS\Dapur\Berkas;
 
 use AdeMS\Dapur\Database\Periksa\FolderData;
 use AdeMS\Dapur\Database\Periksa\Hasil;
+use AdeMS\Dapur\Database\Periksa\IzinBerkas;
 use AdeMS\Dapur\Database\Periksa\KonteksPeriksa;
 use AdeMS\Dapur\Database\Periksa\Pemeriksaan;
 use AdeMS\Dapur\User\DaftarUser;
@@ -13,8 +14,9 @@ use Throwable;
 
 /**
  * Pemeriksaan Berkas untuk `php dapur periksa` (adems/dapur-database 1.3): folder Berkas Saya dan folder lokasi alias
- * bisa ditulis web server, pemilik lokasi alias terdaftar sebagai akun, tempat sampah tidak menumpuk melewati batas
- * umurnya, dan ekstensi gambar tersedia. Tidak menampilkan email atau nama berkas. Hanya membaca.
+ * bisa ditulis web server (lokasi alias tidak boleh bisa ditulis semua akun di server), pemilik lokasi alias terdaftar
+ * sebagai akun, tempat sampah tidak menumpuk melewati batas umurnya, dan ekstensi gambar tersedia. Tidak menampilkan
+ * email atau nama berkas. Hanya membaca.
  */
 final class PemeriksaanBerkas implements Pemeriksaan
 {
@@ -41,6 +43,15 @@ final class PemeriksaanBerkas implements Pemeriksaan
         $user = $c->has(DaftarUser::class) ? $c->get(DaftarUser::class) : null;
         foreach ($atur->lokasi as $alias => $lokasi) {
             yield FolderData::periksa($k, self::BAGIAN, $lokasi['path'], true, "lokasi {$alias}");
+            $mode = is_dir($lokasi['path']) ? @fileperms($lokasi['path']) : false;
+            if ($mode !== false && ($mode & 0o002) !== 0) {
+                $f = $k->pendek($lokasi['path']);
+                yield Hasil::peringatan(
+                    self::BAGIAN,
+                    "Folder lokasi {$alias} bisa ditulis semua akun di server (izin " . IzinBerkas::teks($lokasi['path']) . '); berkas di sana bisa diubah atau dihapus di luar website.',
+                    "chgrp {$k->namaGrupWeb} {$f} && chmod 2770 {$f}",
+                );
+            }
             try {
                 $adaPemilik = $user === null || $user->cariEmail($lokasi['pemilik']) !== null;
             } catch (Throwable) {
