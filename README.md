@@ -157,6 +157,11 @@ Dengan [adems/dapur-database](https://github.com/AdeMS/dapur-database) 1.3 dan D
   sambil jalan; bila menumpuk, jalankan `vendor/bin/dapur-berkas bersihkan`);
 - ekstensi PHP gd (dengan WebP) dan intl ada.
 
+## Memperbarui dari 1.4.1
+
+Berkas 1.4.2 memakai modul aset dengan nama barunya, `adems/dapur-aset` 1.4 (dulu `adems/dapur-asset`; isi dan cara
+kerjanya sama). Jalankan `composer update "adems/*"` dari folder inti. Tidak ada perubahan tabel.
+
 ## Memperbarui dari 1.3
 
 Tidak ada perubahan tabel. Butuh `adems/dapur-database` ^1.3 (`composer update "adems/*"`).
