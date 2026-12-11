@@ -88,6 +88,8 @@ $judulMode = match ($this->mode) {
     .berkas-konteks.show { display: block; }
     .berkas-tarik { border: 2px dashed var(--bs-border-color); border-radius: .5rem; }
     .berkas-tarik.berkas-tarik-aktif { border-color: var(--bs-success); background: rgba(111, 207, 151, .1); }
+    #berkasUnggahJendela .progress { height: .5rem; }
+    #berkasUnggahJendela [data-gagal] { max-height: 30vh; overflow-y: auto; }
     #berkasPratinjau .modal-body img, #berkasPratinjau .modal-body video { max-width: 100%; max-height: 75vh; display: block; margin: 0 auto; }
     #berkasPratinjau iframe { width: 100%; height: 75vh; border: 0; background: #fff; }
     #berkasPratinjauJudul.berkas-bisa-ganti { cursor: text; border-bottom: 1px dashed transparent; }
@@ -368,6 +370,33 @@ $buka = function (array $b): string {
     </div>
 </div>
 
+<div class="modal fade" id="berkasUnggahJendela" tabindex="-1" aria-labelledby="berkasUnggahJudul" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title h5" id="berkasUnggahJudul">Mengunggah</h2></div>
+            <div class="modal-body">
+                <div data-jalan>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="spinner-border spinner-border-sm text-success flex-shrink-0" aria-hidden="true"></span>
+                        <span class="fw-semibold text-truncate" data-nama></span>
+                        <span class="ms-auto text-nowrap fw-semibold" data-persen></span>
+                    </div>
+                    <div class="progress mt-2" role="progressbar" aria-label="Kemajuan unggahan" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success"></div></div>
+                    <div class="small text-body-secondary mt-2" data-ket></div>
+                    <div class="small text-body-secondary mt-2">Halaman ini tidak bisa dipakai sampai unggahan selesai. Untuk bekerja sambil menunggu, buka Berkas di tab lain.</div>
+                </div>
+                <div data-hasil hidden>
+                    <p class="mb-2" data-ringkas></p>
+                    <ul class="list-unstyled small mb-0" data-gagal></ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-danger" data-batal><i class="bi bi-x-circle me-1"></i>Batalkan</button>
+                <button type="button" class="btn btn-success fw-semibold" data-tutup hidden>Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
 <form method="post" id="berkasFormGantiNama" hidden><?= $csrf ?><?= $balik ?><input type="hidden" name="aksi" value="ganti_nama"><input type="hidden" name="kode"><input type="hidden" name="nama"></form>
 
 <div class="modal fade" id="berkasPratinjau" tabindex="-1" aria-labelledby="berkasPratinjauJudul" aria-hidden="true">
@@ -441,14 +470,14 @@ $buka = function (array $b): string {
     const csrf = <?= json_encode($this->tokenCsrf) ?>;
     const lokasiAktif = <?= json_encode($this->lokasiAktif) ?>;
 
-    const kirim = async (data) => {
+    const kirim = async (data, sinyal = null) => {
         const form = new FormData();
         form.append(csrfNama, csrf);
         form.append('json', '1');
         for (const [k, v] of Object.entries(data)) {
             form.append(k, v);
         }
-        const jawab = await fetch(dasar, { method: 'POST', body: form, credentials: 'same-origin' });
+        const jawab = await fetch(dasar, { method: 'POST', body: form, credentials: 'same-origin', signal: sinyal });
         let isi = {};
         try { isi = await jawab.json(); } catch (_) { isi = { galat: 'Server menjawab ' + jawab.status + '.' }; }
         if (!jawab.ok || isi.galat) {
@@ -842,8 +871,40 @@ $buka = function (array $b): string {
     const daftar = document.getElementById('berkasDaftarUnggah');
     const antrean = [];
     let berjalan = false;
+    let pemutus = null;
+    let dibatalkan = false;
 
-    const unggahSatu = async (file, jalur) => {
+    // Selama unggahan berjalan halaman ini tidak boleh berganti (unggahan dikirim oleh halaman ini), jadi kemajuannya
+    // tampil di jendela di tengah yang tidak bisa ditutup selain lewat Batalkan.
+    const jendela = document.getElementById('berkasUnggahJendela');
+    // Bootstrap dimuat sesudah skrip ini, jadi jendelanya baru dibuat saat dipakai.
+    const modalUnggah = () => bootstrap.Modal.getOrCreateInstance(jendela);
+    const bagian = (nama) => jendela.querySelector('[data-' + nama + ']');
+    const mb = (bita) => (bita / 1048576).toLocaleString('id-ID', { maximumFractionDigits: bita < 10485760 ? 1 : 0 });
+    const kemajuan = (jalur, terkirim, ukuran, nomor, jumlah) => {
+        const persen = ukuran > 0 ? Math.min(100, Math.round(terkirim / ukuran * 100)) : 100;
+        bagian('nama').textContent = jalur.split('/').pop();
+        bagian('persen').textContent = persen + '%';
+        jendela.querySelector('.progress').setAttribute('aria-valuenow', persen);
+        jendela.querySelector('.progress-bar').style.width = persen + '%';
+        bagian('ket').textContent = (jumlah > 1 ? 'Berkas ' + nomor + ' dari ' + jumlah + ' · ' : '') + mb(Math.min(terkirim, ukuran)) + ' dari ' + mb(ukuran) + ' MB';
+        return persen;
+    };
+    window.addEventListener('beforeunload', (e) => {
+        if (berjalan) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+    bagian('batal').addEventListener('click', () => {
+        dibatalkan = true;
+        antrean.length = 0;
+        bagian('batal').disabled = true;
+        pemutus?.abort();
+    });
+    bagian('tutup').addEventListener('click', () => modalUnggah().hide());
+
+    const unggahSatu = async (file, jalur, nomor, jumlah) => {
         const baris = document.createElement('li');
         const status = document.createElement('span');
         status.className = 'text-body-secondary';
@@ -852,27 +913,34 @@ $buka = function (array $b): string {
         if (file.size > Number(d.maks)) {
             status.className = 'text-danger';
             status.textContent = 'terlalu besar';
-            return false;
+            return 'terlalu besar';
         }
         let kode = '';
+        pemutus = new AbortController();
         try {
-            kode = (await kirim({ aksi: 'unggah_mulai', lokasi: d.lokasi, folder: d.folder, file: jalur, ukuran: file.size })).kode;
+            status.textContent = kemajuan(jalur, 0, file.size, nomor, jumlah()) + '%';
+            kode = (await kirim({ aksi: 'unggah_mulai', lokasi: d.lokasi, folder: d.folder, file: jalur, ukuran: file.size }, pemutus.signal)).kode;
             const potongan = Number(d.potongan);
-            for (let nomor = 0, awal = 0; awal < file.size; nomor++, awal += potongan) {
-                await kirim({ aksi: 'unggah_potongan', kode_unggah: kode, nomor, potongan: file.slice(awal, awal + potongan) });
-                status.textContent = Math.min(100, Math.round((awal + potongan) / file.size * 100)) + '%';
+            for (let ke = 0, awal = 0; awal < file.size; ke++, awal += potongan) {
+                await kirim({ aksi: 'unggah_potongan', kode_unggah: kode, nomor: ke, potongan: file.slice(awal, awal + potongan) }, pemutus.signal);
+                status.textContent = kemajuan(jalur, awal + potongan, file.size, nomor, jumlah()) + '%';
             }
+            // Penyusunan berkas di server tidak diputus di tengah jalan.
+            bagian('batal').disabled = true;
             const hasil = await kirim({ aksi: 'unggah_selesai', kode_unggah: kode });
+            bagian('batal').disabled = dibatalkan;
             status.className = 'text-success';
             status.textContent = hasil.pesan || 'selesai';
-            return true;
+            return '';
         } catch (e) {
-            status.className = 'text-danger';
-            status.textContent = e.message;
+            const pesan = dibatalkan ? 'dibatalkan' : e.message;
+            bagian('batal').disabled = dibatalkan;
+            status.className = dibatalkan ? 'text-body-secondary' : 'text-danger';
+            status.textContent = pesan;
             if (kode) {
                 kirim({ aksi: 'unggah_batal', kode_unggah: kode }).catch(() => {});
             }
-            return false;
+            return pesan;
         }
     };
     const jalankan = async () => {
@@ -880,29 +948,52 @@ $buka = function (array $b): string {
             return;
         }
         berjalan = true;
+        dibatalkan = false;
+        bagian('jalan').hidden = false;
+        bagian('hasil').hidden = true;
+        bagian('batal').hidden = false;
+        bagian('batal').disabled = false;
+        bagian('tutup').hidden = true;
+        bagian('gagal').replaceChildren();
+        document.getElementById('berkasUnggahJudul').textContent = 'Mengunggah';
+        modalUnggah().show();
         let berhasil = 0, gagal = 0;
         while (antrean.length) {
             const [file, jalur] = antrean.shift();
-            if (await unggahSatu(file, jalur)) {
+            const nomor = berhasil + gagal + 1;
+            const galat = await unggahSatu(file, jalur, nomor, () => nomor + antrean.length);
+            if (galat === '') {
                 berhasil++;
             } else {
                 gagal++;
+                if (!dibatalkan) {
+                    const li = document.createElement('li');
+                    li.className = 'text-danger';
+                    li.textContent = jalur + ': ' + galat;
+                    bagian('gagal').append(li);
+                }
             }
         }
         berjalan = false;
-        if (berhasil > 0 && gagal === 0) {
-            // Semua berhasil: muat ulang daftar otomatis sebentar kemudian.
-            const muat = document.createElement('li');
-            muat.className = 'text-body-secondary';
-            muat.textContent = 'Selesai. Memuat ulang daftar…';
-            daftar.append(muat);
-            setTimeout(() => location.reload(), 800);
-        } else if (berhasil > 0) {
-            // Ada yang gagal: daftar tidak dimuat ulang otomatis agar pesan galatnya tetap terbaca.
-            const muat = document.createElement('li');
-            muat.innerHTML = '<a href="#" class="fw-semibold">Muat ulang daftar berkas</a>';
-            muat.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); location.reload(); });
-            daftar.append(muat);
+        const muat = () => location.reload();
+        if (gagal === 0 && !dibatalkan) {
+            // Semua berhasil: tutup jendela dan muat ulang daftar.
+            bagian('ket').textContent = 'Selesai. Memuat ulang daftar…';
+            bagian('batal').hidden = true;
+            setTimeout(muat, 800);
+            return;
+        }
+        // Dibatalkan atau ada yang gagal: jendela tetap terbuka agar keterangannya terbaca.
+        document.getElementById('berkasUnggahJudul').textContent = dibatalkan ? 'Unggahan Dibatalkan' : 'Unggahan Selesai';
+        bagian('ringkas').textContent = (dibatalkan ? 'Unggahan dibatalkan. ' : '')
+            + (berhasil > 0 ? berhasil + ' berkas berhasil diunggah' : 'Tidak ada berkas yang terunggah')
+            + (!dibatalkan && gagal > 0 ? ', ' + gagal + ' gagal:' : '.');
+        bagian('jalan').hidden = true;
+        bagian('hasil').hidden = false;
+        bagian('batal').hidden = true;
+        bagian('tutup').hidden = false;
+        if (berhasil > 0) {
+            jendela.addEventListener('hidden.bs.modal', muat, { once: true });
         }
     };
     const tambah = (files) => {
