@@ -88,6 +88,21 @@ final class FotoBerkas implements PenyimpanFoto
         return $berkas === null ? null : $this->avatar($berkas);
     }
 
+    /**
+     * Foto asli (apa adanya di folder Foto Profil), mis. untuk dipotong ulang di browser saat dipilih lagi dari riwayat
+     * foto. Foto lama dari data/upload/avatar tidak punya foto asli: avatarnya yang dikembalikan.
+     */
+    public function fileAsli(string $kode): ?string
+    {
+        if (FotoUser::kodeLama($kode)) {
+            return $this->lama->file($kode);
+        }
+        $berkas = $this->foto($kode);
+        $jalur  = $berkas === null ? null : $this->kelola->jalurFisik($berkas);
+
+        return $jalur !== null && is_file($jalur) ? $jalur : $this->file($kode);
+    }
+
     public function lepas(string $kode): void
     {
         // Foto berkas tetap di riwayat foto; hanya foto lama di data/upload/avatar yang dihapus.
