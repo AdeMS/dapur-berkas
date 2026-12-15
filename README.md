@@ -157,6 +157,13 @@ Dengan [adems/dapur-database](https://github.com/AdeMS/dapur-database) 1.3 dan D
   sambil jalan; bila menumpuk, jalankan `vendor/bin/dapur-berkas bersihkan`);
 - ekstensi PHP gd (dengan WebP) dan intl ada.
 
+## Memperbarui dari 1.5
+
+Butuh `adems/dapur-user` ^2.15. Tidak ada perubahan tabel. Bila dua akun digabungkan, berkas akun yang ditutup kini
+pindah ke folder **Berkas dari &lt;email&gt;** di Berkas Saya akun yang dipertahankan, dan isi tempat sampahnya ke tempat
+sampah akun itu. Kode berkas tidak berubah, jadi tautan dan berbagi tetap berlaku. Kuota tidak ditambah: bila
+pemakaian menjadi lebih besar dari kuota, berkas lama tetap bisa dibuka, tetapi unggahan baru menunggu ada ruang.
+
 ## Memperbarui dari 1.4.1
 
 Berkas 1.4.2 memakai modul aset dengan nama barunya, `adems/dapur-aset` 1.4 (dulu `adems/dapur-asset`; isi dan cara
