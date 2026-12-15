@@ -34,7 +34,7 @@
         "composer-runtime-api": "^2.0",
         "adems/dapur-aset": "^1.4",
         "adems/dapur-database": "^1.3",
-        "adems/dapur-user": "^2.7",
+        "adems/dapur-user": "^2.15",
         "laminas/laminas-db": "^2.22",
         "laminas/laminas-diactoros": "^3.0",
         "mezzio/mezzio-template": "^2.0 || ^3.0",
@@ -66,5 +66,12 @@
     ],
     "scripts": {
         "test": "phpunit"
+    },
+    "extra": {
+        "dapur": {
+            "gabung": [
+                "AdeMS\\Dapur\\Berkas\\PemindahBerkas"
+            ]
+        }
     }
 }
